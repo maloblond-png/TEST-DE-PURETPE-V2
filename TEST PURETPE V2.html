@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Test de Pureté — École d’ingé (Nuit violette)</title>
+<meta name="description" content="Test de pureté interactif (sombre), catégorisé, pondéré, questions conditionnelles, et score final.">
+<style>
+  :root{
+    --bg: #0b1020;
+    --panel: #111735;
+    --panel-2:#0f1630;
+    --text: #e8ecff;
+    --muted: #9aa3c7;
+    --accent: #7c5cff;
+    --accent-2: #3ea6ff;
+    --border: #1e2a55;
+    --radius: 16px;
+    --shadow: 0 12px 30px rgba(0,0,0,.35);
+    --focus: 0 0 0 3px rgba(124,92,255,.35);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:linear-gradient(180deg,#080c1a,#0b1020 30%, #0b1226);color:var(--text);font-family: ui-sans-serif, -apple-system, Segoe UI, Roboto, Helvetica, Arial}
+  header{
+    position:sticky;top:0;z-index:40;background:rgba(8,12,26,.6);backdrop-filter:saturate(1.1) blur(8px);
+    border-bottom:1px solid var(--border);
+  }
+  .header-inner{max-width:980px;margin:0 auto;padding:14px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:12px}
+  .logo{width:36px;height:36px;border-radius:10px;background: conic-gradient(from 210deg, var(--accent), var(--accent-2));box-shadow:0 0 24px rgba(124,92,255,.5)}
+  .title{font-weight:800;letter-spacing:.2px;color:#cbd5ff}
+  .container{max-width:880px;margin:0 auto;padding:20px}
+  .card{background:linear-gradient(180deg,var(--panel), var(--panel-2));border:1px solid var(--border);border-radius:var(--radius);box-shadow:var(--shadow)}
+  .intro{padding:20px}
+  .intro h1{margin:0 0 8px 0;font-size:28px}
+  .intro p{margin:8px 0;color:var(--muted)}
+  .pill{display:inline-block;padding:4px 8px;border-radius:999px;font-size:12px;border:1px solid var(--border);background:#0e1640;color:#cbd5ff;margin-right:6px}
+  .stage{margin-top:16px;padding:18px;display:flex;flex-direction:column;gap:14px}
+  .badge{display:inline-block;padding:6px 10px;border-radius:999px;font-weight:800;font-size:12px;background:#151c42;border:1px solid var(--border);color:#c6d0ff}
+  .q-wrap{padding:18px;border:1px dashed var(--border);border-radius:14px;background:rgba(255,255,255,.02)}
+  .q-head{display:flex;align-items:center;gap:10px;justify-content:space-between}
+  .q-cat{font-size:12px;color:#b9c3ff}
+  .q-text{font-size:18px;line-height:1.35}
+  .choices{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .choice{display:inline-flex;gap:8px;align-items:center;padding:8px 10px;border:1px solid var(--border);border-radius:10px;background:#0d1536;cursor:pointer}
+  .choice input{accent-color: var(--accent)}
+  .nav{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:8px}
+  .btn{appearance:none;border:1px solid var(--border);background:rgba(255,255,255,.02);color:var(--text);
+       padding:10px 14px;border-radius:14px;cursor:pointer;font-weight:700}
+  .btn:hover{filter:brightness(1.1)}
+  .btn-primary{background:linear-gradient(90deg,var(--accent), var(--accent-2));border-color:transparent}
+  .muted{color:var(--muted);font-size:13px}
+  .progress{width:100%;height:10px;background:#0b1433;border:1px solid var(--border);border-radius:999px;overflow:hidden;margin-top:14px}
+  .progress .bar{height:100%;width:0%;background:linear-gradient(90deg,var(--accent), var(--accent-2));transition:width .25s ease}
+  .result{margin-top:18px;padding:20px}
+  .grid{display:grid;gap:12px;grid-template-columns: 1fr}
+  @media (min-width: 820px){ .grid{grid-template-columns: 1fr 1fr} }
+  .kpi{display:flex;flex-direction:column;gap:2px;padding:12px;border:1px solid var(--border);border-radius:12px;background:#0e1537}
+  .kpi strong{font-size:20px}
+.interp{
+  font-size:22px;
+  text-align:center;
+  color:var(--accent);
+  margin-top:20px;
+  font-weight:600;
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-inner">
+    <div class="brand">
+      <div class="logo" aria-hidden="true"></div>
+      <div class="title">Test de pureté — Nuit violette</div>
+    </div>
+    <div style="display:flex;gap:10px;align-items:center">
+      <button id="btnReset" class="btn">Réinitialiser</button>
+      <button id="btnFinishTop" class="btn btn-primary">Terminer</button>
+    </div>
+  </div>
+</header>
+
+<main class="container">
+  <section class="intro card">
+    <h1>À quel point es-tu “pur” ? 🎓🌌</h1>
+    <p>Une question à la fois. Certaines sous-questions n’apparaissent que si tu réponds “Oui”. Le score de pureté est calculé sur 100, avec un récap par catégorie.</p>
+    <span class="pill">Thème: violet/bleu nuit</span>
+    <span class="pill">Logique conditionnelle</span>
+    <span class="pill">Pondération par question</span>
+    <div class="progress" aria-label="Progression"><div class="bar" id="progressBar"></div></div>
+    <div class="muted" id="progressText" style="margin-top:6px">0 / 0</div>
+  </section>
+
+  <section id="stage" class="stage card" aria-live="polite"></section>
+
+  <section id="result" class="result card" style="display:none" aria-live="polite">
+    <span class="badge" id="badge">—</span>
+    <strong style="display:block;margin-top:6px">Résultat</strong>
+    <p id="scoreLine" class="muted">—</p>
+
+    <div class="grid" style="margin-top:10px">
+      <div class="kpi"><span class="muted">Pureté (normalisée)</span><strong id="purityKpi">—</strong></div>
+      <div class="kpi"><span class="muted">Score brut (pts)</span><strong id="rawKpi">—</strong></div>
+      <div class="kpi"><span class="muted">Max possible</span><strong id="maxKpi">—</strong></div>
+      <div class="kpi"><span class="muted">Questions répondues</span><strong id="answeredKpi">—</strong></div>
+    </div>
+
+    <div style="margin-top:14px">
+      <strong>Récap par catégorie</strong>
+      <div id="byCategory" style="margin-top:8px;display:flex;flex-direction:column;gap:6px"></div>
+    </div>
+
+    <div style="margin-top:12px;display:flex;gap:10px;flex-wrap:wrap">
+      <button id="btnRestart" class="btn">Recommencer</button>
+      <button id="btnCopy" class="btn">Copier le résultat</button>
+    </div>
+  </section>
+</main>
+
+<script>
+const CATS = {
+  ECOLE: "🎓 Vie d’école",
+  SOIREES: "🍻 Soirées & Excès",
+  AMOUR: "❤️ Amour & Relations"
+};
+
+const QUESTIONS = [
+  {id:"q1",  cat:CATS.ECOLE,   text:"As-tu déjà séché un cours ?", type:"bool", weight:1},
+  {id:"q2",  cat:CATS.ECOLE,   text:"As-tu rendu un projet en retard ?", type:"bool", weight:1},
+  {id:"q3",  cat:CATS.ECOLE,   text:"As-tu déjà triché pendant un test ?", type:"bool", weight:1},
+  {id:"q4",  cat:CATS.ECOLE,   text:"As tu déjà triché au TOEIC ?", type:"bool", weight:1},
+  {id:"q5",  cat:CATS.ECOLE,   text:"As-tu dormi en amphi (ronflé) ?", type:"bool", weight:1},
+  {id:"q6",  cat:CATS.ECOLE,   text:"As-tu utilisé une IA (type ChatGPT) pour un rendu sans le lire ?", type:"bool", weight:1},
+  {id:"q7",  cat:CATS.ECOLE,   text:"T'es tu déjà fait sortir de la classe ?", type:"bool", weight:1},
+  {id:"q8",  cat:CATS.ECOLE,   text:"As-tu participé à un WEI ou événement d'intégration très animé ?", type:"bool", weight:1},
+
+  {id:"so1", cat:CATS.SOIREES, text:"Es-tu déjà venu à une dimar ?", type:"bool", weight:1},
+  {id:"so2", cat:CATS.SOIREES, text:"As-tu déjà participé à un after après une dimar ?", type:"bool", weight:1},
+  {id:"so3", cat:CATS.SOIREES, text:"As-tu déjà fait équipe bar ?", type:"bool", weight:1},
+  {id:"so4", cat:CATS.SOIREES, text:"As-tu déja cassé du matériel de l'école ?", type:"bool", weight:1},
+  {id:"so5", cat:CATS.SOIREES, text:"As-tu déja acheté une bouteille d'alcool entière avec une carte bar ?", type:"bool", weight:2},
+  {id:"so6", cat:CATS.SOIREES, text:"Es-tu déja allé dans les douves ?", type:"bool", weight:2},
+  {id:"so7", cat:CATS.SOIREES, text:"As-tu déjà vomis dans les douves ?", type:"bool", weight:1},
+  {id:"so8", cat:CATS.SOIREES, text:"As-tu déjà vomis dans le foyer ?", type:"bool", weight:1},
+  {id:"so9", cat:CATS.SOIREES, text:"As-tu déjà déféqué dans un autre endroit que les toilettes à l'école ?", type:"bool", weight:2},
+  {id:"so10",cat:CATS.SOIREES, text:"As-tu déjà fait un black-out à l'école ?", type:"bool", weight:1},
+  {id:"so11",cat:CATS.SOIREES, text:"As-tu déjà participé à un CFP/CRP ?", type:"bool", weight:1},
+  {id:"so12",cat:CATS.SOIREES, text:"As-tu déjà été banni d'un CFP/CRP ?", type:"bool", weight:2},
+  {id:"so13",cat:CATS.SOIREES, text:"As-tu déjà été banni temporairement de la vie étudiante ?", type:"bool", weight:3},
+  {id:"so14",cat:CATS.SOIREES, text:"As-tu déjà joué au coin-coin ?", type:"bool", weight:1},
+  {id:"so15",cat:CATS.SOIREES, text:"As-tu déjà été lié à la fermeture d'une soirée ?", type:"bool", weight:2},
+  {id:"so16",cat:CATS.SOIREES, text:"As-tu déjà organisé un after d'une soirée ou d'une dimar chez toi ?", type:"bool", weight:1},
+  {id:"so17",cat:CATS.SOIREES, text:"As-tu déjà dormi dans l'école (foyer/patio/local crous) — et t’y être réveillé ?", type:"bool", weight:3},
+  {id:"so18",cat:CATS.SOIREES, text:"As-tu déjà terminé la soirée à médipole ?", type:"bool", weight:3},
+  {id:"so19",cat:CATS.SOIREES, text:"Es-tu déjà rentré de soirée à pied (+ de 30 minutes de marche)", type:"bool", weight:2},
+  {id:"so20",cat:CATS.SOIREES, text:"As-tu effectué les cul-secs d'anniversaires ?", type:"bool", weight:2},
+  {id:"so21",cat:CATS.SOIREES, text:"Es-tu déjà passé à la sacoche de la vérité lors d'un CFP ?", type:"bool", weight:3},
+  {id:"so22",cat:CATS.SOIREES, text:"T'es tu déjà fait encaissé ta caution du WEI", type:"bool", weight:3},
+  {id:"so23",cat:CATS.SOIREES, text:"As-tu dépensé plus de 1000€ de cartes bar ?", type:"bool", weight:3},
+  {id:"so24",cat:CATS.SOIREES, text:"As-tu vomi au coin PA ?", type:"bool", weight:1},
+  {id:"so25",cat:CATS.SOIREES, text:"Volontairement ?", type:"bool", weight:3, if:{id:"so24", equals:true}},
+  {id:"so26",cat:CATS.SOIREES, text:"As-tu déjà fait un limousin ?", type:"bool", weight:2},
+  {id:"so27",cat:CATS.SOIREES, text:"As-tu terminé une carte bar entière pour une seule soirée ?", type:"bool", weight:3},
+
+  {id:"am1", cat:CATS.AMOUR, text:"As-tu déjà embrassé quelqu’un de ta promo ?", type:"bool", weight:2},
+  {id:"am2", cat:CATS.AMOUR, text:"As-tu déjà mangé les gougoutes d'un(e) étudiant(e) de TPE", type:"bool", weight:2},
+  {id:"am3", cat:CATS.AMOUR, text:"As-tu déjà couché avec quelqu’un à l’école ?", type:"bool", weight:2},
+  {id:"am4", cat:CATS.AMOUR, text:"Avec combien de personnes as-tu couché à l’école ?", type:"single",
+    options:[
+      {value:"1", label:"1"}, {value:"2", label:"2"}, {value:"3", label:"3"},
+      {value:"4", label:"4"}, {value:"5", label:"5"}, {value:"5plus", label:"5 ou +"}
+    ],
+    weight: {"1":1, "2":2, "3":3, "4":4, "5":5, "5plus":6},
+    if:{id:"am3", equals:true}
+  },
+  {id:"am5", cat:CATS.AMOUR, text:"T'es-tu déjà réveillé(e) dans le lit d'un(e) inconnu(e) ?", type:"bool", weight:2},
+  {id:"am6", cat:CATS.AMOUR, text:"As-tu déjà envoyé un message en étant ivre que tu as regretté le lendemain ?", type:"bool", weight:1},
+  {id:"am7", cat:CATS.AMOUR, text:"As-tu déjà embrassé plusieurs personnes pendant la même soirée", type:"bool", weight:1},
+  {id:"am8", cat:CATS.AMOUR, text:"As-tu déjà trompé ton partenaire depuis que tu es arrivé à l'école", type:"bool", weight:2},
+  {id:"am9", cat:CATS.AMOUR, text:"Est-ce que tu l'as gardé secret ?", type:"bool", weight:1, if:{id:"am8", equals:true}},
+  {id:"am10",cat:CATS.AMOUR, text:"As-tu déjà couché avec une personne appartenant à une autre promo que la tienne", type:"bool", weight:3},
+  {id:"am11",cat:CATS.AMOUR, text:"T'es tu déja mis en couple avec une personne de l'école", type:"bool", weight:1},
+  {id:"am12",cat:CATS.AMOUR, text:"As-tu déjà fait des préliminaire dans l'enceinte de l'école", type:"bool", weight:1},
+  {id:"am13",cat:CATS.AMOUR, text:"As-tu déjà couché avec quelqu'un dans l'enceinte de l'école", type:"bool", weight:1}
+];
+
+const elStage = document.getElementById('stage');
+const elProgressText = document.getElementById('progressText');
+const elProgressBar = document.getElementById('progressBar');
+const elResult = document.getElementById('result');
+const elBadge = document.getElementById('badge');
+const elScoreLine = document.getElementById('scoreLine');
+const elPurity = document.getElementById('purityKpi');
+const elRaw = document.getElementById('rawKpi');
+const elMax = document.getElementById('maxKpi');
+const elAnswered = document.getElementById('answeredKpi');
+const elByCat = document.getElementById('byCategory');
+const btnReset = document.getElementById('btnReset');
+const btnFinishTop = document.getElementById('btnFinishTop');
+const btnCopy = document.getElementById('btnCopy');
+const btnRestart = document.getElementById('btnRestart');
+
+let state = {
+  index: 0,
+  order: QUESTIONS.map(q => q.id),
+  answers: {}
+};
+
+function getQuestionById(id){ return QUESTIONS.find(q => q.id === id); }
+function isConditionMet(q){
+  if(!q.if) return true;
+  const ref = state.answers[q.if.id];
+  if(!ref) return false;
+  return ref.value === q.if.equals;
+}
+function computePoints(q, value){
+  if(q.type === 'bool') return value ? (q.weight||0) : 0;
+  if(typeof q.weight === 'number') return q.weight || 0;
+  if(typeof q.weight === 'object') return q.weight[value] || 0;
+  return 0;
+}
+function posedQuestions(){
+  const list = [];
+  for(const id of state.order){
+    const q = getQuestionById(id);
+    if(!q) continue;
+    if(!q.if) list.push(q);
+    else {
+      const ref = state.answers[q.if.id];
+      if(ref && ref.value === q.if.equals) list.push(q);
+    }
+  }
+  return list;
+}
+function updateProgress(){
+  const seen = posedQuestions().length;
+  const answered = Object.keys(state.answers).length;
+  elProgressText.textContent = `${answered} / ${seen}`;
+  elProgressBar.style.width = (seen ? (answered/seen)*100 : 0).toFixed(0) + "%";
+}
+
+function renderCurrent(){
+  const total = state.order.length;
+  let i = state.index;
+  while(i < total){
+    const q = getQuestionById(state.order[i]);
+    if(isConditionMet(q)) break;
+    i++;
+  }
+  state.index = i;
+
+  if(state.index >= total){
+    showResult();
+    return;
+  }
+  const q = getQuestionById(state.order[state.index]);
+  elStage.innerHTML = "";
+  const wrap = document.createElement('div');
+  wrap.className = 'q-wrap';
+
+  const head = document.createElement('div');
+  head.className = 'q-head';
+  const left = document.createElement('div');
+  left.innerHTML = `<div class="q-cat">${q.cat}</div><div class="q-text">${q.text}</div>`;
+  const right = document.createElement('div');
+  right.innerHTML = `<span class="badge">Question ${state.index+1} / ${total}</span>`;
+  head.appendChild(left); head.appendChild(right);
+
+  const choices = document.createElement('div');
+  choices.className = 'choices';
+
+  if(q.type === 'bool'){
+    choices.appendChild(buildChoice(q, true, "Oui"));
+    choices.appendChild(buildChoice(q, false, "Non"));
+  }else if(q.type === 'single'){
+    for(const opt of (q.options||[])){
+      choices.appendChild(buildSingle(q, opt));
+    }
+  }
+
+  const nav = document.createElement('div');
+  nav.className = 'nav';
+  const back = document.createElement('button');
+  back.className = 'btn';
+  back.textContent = '← Retour';
+  back.addEventListener('click', prev);
+  const skip = document.createElement('button');
+  skip.className = 'btn';
+  skip.textContent = 'Passer';
+  skip.addEventListener('click', ()=>{
+    state.answers[q.id] = { value: null, points: 0 };
+    next();
+  });
+  const nextBtn = document.createElement('button');
+  nextBtn.className = 'btn btn-primary';
+  nextBtn.textContent = 'Suivant →';
+  nextBtn.addEventListener('click', ()=>{ next(); });
+
+  nav.appendChild(back); nav.appendChild(skip); nav.appendChild(nextBtn);
+
+  wrap.appendChild(head);
+  wrap.appendChild(choices);
+  wrap.appendChild(nav);
+  elStage.appendChild(wrap);
+  updateProgress();
+}
+
+function buildChoice(q, val, label){
+  const c = document.createElement('label');
+  c.className = 'choice';
+  const input = document.createElement('input');
+  input.type = 'radio'; input.name = q.id; input.value = String(val);
+  input.addEventListener('change', ()=>{
+    const pts = computePoints(q, val);
+    state.answers[q.id] = { value: val, points: pts };
+    setTimeout(next, 80);
+  });
+  const span = document.createElement('span'); span.textContent = label;
+  c.appendChild(input); c.appendChild(span);
+  return c;
+}
+function buildSingle(q, opt){
+  const c = document.createElement('label');
+  c.className = 'choice';
+  const input = document.createElement('input');
+  input.type = 'radio'; input.name = q.id; input.value = opt.value;
+  input.addEventListener('change', ()=>{
+    const pts = computePoints(q, opt.value);
+    state.answers[q.id] = { value: opt.value, points: pts };
+    setTimeout(next, 80);
+  });
+  const span = document.createElement('span'); span.textContent = opt.label;
+  c.appendChild(input); c.appendChild(span);
+  return c;
+}
+
+function next(){ state.index++; renderCurrent(); }
+function prev(){ state.index = Math.max(0, state.index - 1); renderCurrent(); }
+
+function showResult(){
+  const posed = posedQuestions();
+  let raw = 0, maxReal = 0;
+  const perCat = {};
+  for(const q of posed){
+    const a = state.answers[q.id];
+    if(a) raw += a.points || 0;
+
+    if(q.type === 'bool' && typeof q.weight === 'number') maxReal += q.weight;
+    else if(typeof q.weight === 'object'){
+      const vals = Object.values(q.weight);
+      maxReal += vals.length ? Math.max(...vals) : 0;
+    } else if(typeof q.weight === 'number') maxReal += q.weight;
+
+    if(!perCat[q.cat]) perCat[q.cat] = {raw:0, max:0};
+    if(a) perCat[q.cat].raw += a.points || 0;
+    if(q.type === 'bool' && typeof q.weight === 'number') perCat[q.cat].max += q.weight;
+    else if(typeof q.weight === 'object'){
+      const vals = Object.values(q.weight);
+      perCat[q.cat].max += vals.length ? Math.max(...vals) : 0;
+    } else if(typeof q.weight === 'number') perCat[q.cat].max += q.weight;
+  }
+
+  const purity = Math.max(0, 100 - (maxReal ? (raw/maxReal)*100 : 0));
+  const purityRounded = Math.round(purity);
+
+  let interp = "";
+  let badgeClass = "b-green";
+  if (purity >= 80) {
+    interp = "Ange raisonnable 😇 — tu traverses les soirées sans trop de dégâts !";
+    badgeClass = "b-green";
+  } else if (purity >= 55) {
+    interp = "Ange curieux 🍸 — tu sais doser fête et sérieux, bravo !";
+    badgeClass = "b-amber";
+  } else if (purity >= 35) {
+    interp = "Démon timide — Tu es un petit forain qui sait s'amuser";
+    badgeClass = "b-amber";
+  } else if (purity >= 28) {
+    interp = "GRODEMON — ALERTE FORAIN ALERTE FORAIN";
+    badgeClass = "b-amber";
+  } else {
+    interp = "MEGADEMON 😈 — il faut te fuir espèce de malade";
+    badgeClass = "b-red";
+  }
+
+  document.getElementById('result').style.display = 'block';
+  document.getElementById('badge').textContent = (badgeClass==="b-red")?"MEGADEMON":(badgeClass==="b-amber"?"Avertissement":"Ange");
+  document.getElementById('purityKpi').textContent = purityRounded + " / 100";
+  document.getElementById('rawKpi').textContent = String(raw);
+  document.getElementById('maxKpi').textContent = String(maxReal);
+  document.getElementById('answeredKpi').textContent = String(Object.keys(state.answers).length);
+  document.getElementById('scoreLine').textContent = `Pureté ${purityRounded}/100 — Score brut ${raw} pts (max ${maxReal}).`;
+
+  const byCat = document.getElementById('byCategory');
+  byCat.innerHTML = "";
+  for(const [cat, s] of Object.entries(perCat)){
+    const pct = s.max ? Math.max(0, 100 - (s.raw/s.max)*100) : 100;
+    const line = document.createElement('div');
+    line.textContent = `${cat} — pureté ${Math.round(pct)}/100 (brut ${s.raw}/${s.max})`;
+    byCat.appendChild(line);
+  }
+
+  const interpP = document.createElement('p');
+  interpP.textContent = interp;
+  interpP.className = 'interp';
+  document.getElementById('result').appendChild(interpP);
+}
+
+btnReset.addEventListener('click', ()=>{
+  state.index = 0;
+  state.order = QUESTIONS.map(q => q.id);
+  state.answers = {};
+  document.getElementById('result').style.display = 'none';
+  renderCurrent();
+  updateProgress();
+});
+btnFinishTop.addEventListener('click', showResult);
+btnRestart.addEventListener('click', ()=>{
+  state.index = 0;
+  state.answers = {};
+  document.getElementById('result').style.display = 'none';
+  renderCurrent();
+  updateProgress();
+});
+btnCopy.addEventListener('click', async ()=>{
+  const text = `${document.getElementById('scoreLine').textContent}\n` + [...document.getElementById('byCategory').children].map(x=>x.textContent).join('\n');
+  try{ await navigator.clipboard.writeText(text); btnCopy.textContent="Copié ✅"; setTimeout(()=>btnCopy.textContent="Copier le résultat", 1500); } catch{}
+});
+
+function updateProgress(){
+  const seen = posedQuestions().length;
+  const answered = Object.keys(state.answers).length;
+  document.getElementById('progressText').textContent = `${answered} / ${seen}`;
+  document.getElementById('progressBar').style.width = (seen ? (answered/seen)*100 : 0).toFixed(0) + "%";
+}
+
+renderCurrent();
+updateProgress();
+
+document.addEventListener('keydown', (e)=>{
+  if(e.key === "ArrowRight"){ state.index++; renderCurrent(); }
+  if(e.key === "ArrowLeft"){ state.index = Math.max(0, state.index - 1); renderCurrent(); }
+});
+</script>
+</body>
+</html>
